@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Sorting Chronicle</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=UnifrakturMaguntia&family=DM+Mono:wght@400;500&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #f4f0e6;
+  color: #1a1410;
+  font-family: 'Lora', serif;
+  min-height: 100vh;
+}
+
+/* Paper texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+.paper {
+  position: relative;
+  z-index: 1;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 32px 60px;
+  background: #faf7f0;
+  box-shadow: 0 0 40px rgba(0,0,0,0.12);
+  min-height: 100vh;
+}
+
+/* Masthead */
+.masthead {
+  border-bottom: 3px double #1a1410;
+  padding: 24px 0 16px;
+  text-align: center;
+  margin-bottom: 0;
+}
+
+.paper-name {
+  font-family: 'UnifrakturMaguntia', cursive;
+  font-size: clamp(36px, 7vw, 72px);
+  color: #1a1410;
+  line-height: 1;
+  letter-spacing: 2px;
+}
+
+.paper-tagline {
+  font-family: 'Lora', serif;
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #5a4a3a;
+  margin-top: 6px;
+  font-style: italic;
+}
+
+.masthead-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #1a1410;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  font-family: 'DM Mono', monospace;
+  color: #5a4a3a;
+}
+
+/* Headline */
+.headline-section {
+  text-align: center;
+  padding: 28px 0 20px;
+  border-bottom: 2px solid #1a1410;
+}
+
+.kicker {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #8b6914;
+  margin-bottom: 8px;
+}
+
+.main-headline {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(28px, 5vw, 56px);
+  font-weight: 900;
+  line-height: 1.05;
+  color: #1a1410;
+  letter-spacing: -0.5px;
+}
+
+.deck {
+  font-family: 'Lora', serif;
+  font-size: 15px;
+  color: #5a4a3a;
+  margin-top: 10px;
+  font-style: italic;
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+  line-height: 1.6;
+}
+
+/* Controls bar */
+.controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid #c8b89a;
+  flex-wrap: wrap;
+}
+
+.ctl-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #5a4a3a;
+  white-space: nowrap;
+}
+
+.array-input {
+  flex: 1;
+  min-width: 160px;
+  background: transparent;
+  border: 1px solid #c8b89a;
+  padding: 7px 12px;
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  color: #1a1410;
+  outline: none;
+}
+.array-input:focus { border-color: #8b6914; }
+
+.ink-btn {
+  padding: 8px 18px;
+  background: #1a1410;
+  color: #faf7f0;
+  border: none;
+  font-family: 'Playfair Display', serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.ink-btn:hover { background: #2e2418; }
+.ink-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.ghost-btn {
+  padding: 8px 16px;
+  background: transparent;
+  color: #1a1410;
+  border: 1px solid #c8b89a;
+  font-family: 'Lora', serif;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.ghost-btn:hover { background: #ede8dc; }
+
+.speed-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: #5a4a3a;
+  margin-left: auto;
+}
+input[type=range] { width: 80px; accent-color: #1a1410; }
+
+/* Three column race */
+.race-columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border-bottom: 2px solid #1a1410;
+  margin-top: 0;
+}
+
+.column {
+  padding: 16px 16px 20px;
+  border-right: 1px solid #c8b89a;
+  position: relative;
+}
+.column:last-child { border-right: none; }
+
+.col-header {
+  text-align: center;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #c8b89a;
+}
+
+.col-byline {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #8b6914;
+  margin-bottom: 4px;
+}
+
+.col-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1410;
+  line-height: 1.1;
+}
+
+.complexity-tag {
+  display: inline-block;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  background: #1a1410;
+  color: #faf7f0;
+  padding: 2px 7px;
+  margin-top: 5px;
+  letter-spacing: 1px;
+}
+
+/* Bar chart inside column */
+.bars-area {
+  height: 150px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.mini-bar {
+  border-radius: 0;
+  transition: all 0.18s ease;
+  min-width: 6px;
+  flex: 1;
+  max-width: 18px;
+}
+
+/* Status line */
+.status-line {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: #5a4a3a;
+  text-align: center;
+  min-height: 28px;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
+}
+
+.swap-count {
+  font-family: 'Playfair Display', serif;
+  font-size: 28px;
+  font-weight: 900;
+  color: #1a1410;
+  text-align: center;
+  margin-top: 8px;
+  line-height: 1;
+}
+
+.swap-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #8b6914;
+  text-align: center;
+  margin-top: 2px;
+}
+
+.winner-ribbon {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #8b6914;
+  color: #faf7f0;
+  font-family: 'Playfair Display', serif;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  letter-spacing: 1px;
+  display: none;
+}
+
+/* Step counter */
+.step-counter {
+  text-align: center;
+  padding: 10px 0;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: #5a4a3a;
+  letter-spacing: 1px;
+  border-bottom: 1px solid #c8b89a;
+}
+
+/* Results box */
+.results-box {
+  display: none;
+  margin-top: 20px;
+  border: 2px solid #1a1410;
+  padding: 20px 24px;
+}
+
+.results-headline {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  font-weight: 900;
+  text-align: center;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #c8b89a;
+  padding-bottom: 12px;
+}
+
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  text-align: center;
+}
+
+.podium-place { padding: 12px; }
+.place-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 36px;
+  font-weight: 900;
+  color: #1a1410;
+  line-height: 1;
+}
+.place-algo {
+  font-family: 'Lora', serif;
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+.place-stat {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: #5a4a3a;
+  margin-top: 4px;
+}
+
+/* Footer */
+.paper-footer {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 3px double #1a1410;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.footer-text {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: #5a4a3a;
+  letter-spacing: 1px;
+}
+
+@media (max-width: 600px) {
+  .race-columns { grid-template-columns: 1fr; }
+  .column { border-right: none; border-bottom: 1px solid #c8b89a; }
+  .podium { grid-template-columns: 1fr; }
+  .paper { padding: 0 16px 40px; }
+}
+</style>
+</head>
+<body>
+<div class="paper">
+
+  <!-- Masthead -->
+  <div class="masthead">
+    <div class="paper-name">The Sorting Chronicle</div>
+    <div class="paper-tagline">"All the comparisons fit to print"</div>
+    <div class="masthead-meta">
+      <span id="dateStamp"></span>
+      <span>Vol. I · No. 1</span>
+      <span>Price: O(n log n) complexity</span>
+    </div>
+  </div>
+
+  <!-- Headline -->
+  <div class="headline-section">
+    <div class="kicker">Breaking News · Algorithm Racing Division</div>
+    <div class="main-headline">Three Algorithms<br>Enter. One Wins.</div>
+    <div class="deck">Bubble, Merge and Quick Sort compete head-to-head on your data. Watch every comparison unfold in real time.</div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls-bar">
+    <span class="ctl-label">Array</span>
+    <input class="array-input" id="arrayInput" value="38,27,43,3,9,82,10,55,21,64" />
+    <button class="ink-btn" id="raceBtn" onclick="startRace()">RACE</button>
+    <button class="ghost-btn" onclick="randomize()">Randomize</button>
+    <button class="ghost-btn" onclick="resetAll()">Reset</button>
+    <div class="speed-wrap">
+      Speed <input type="range" min="1" max="5" value="3" step="1" id="speedSlider" oninput="updateSpeed(this.value)" />
+      <span id="speedLabel">3</span>
+    </div>
+  </div>
+
+  <!-- Step counter -->
+  <div class="step-counter" id="stepCounter">ready to race · enter an array and press race</div>
+
+  <!-- Race columns -->
+  <div class="race-columns">
+
+    <div class="column" id="col-bubble">
+      <div class="winner-ribbon" id="ribbon-bubble">WINNER</div>
+      <div class="col-header">
+        <div class="col-byline">Contestant No. 1</div>
+        <div class="col-title">Bubble Sort</div>
+        <span class="complexity-tag">O(n²)</span>
+      </div>
+      <div class="bars-area" id="bars-bubble"></div>
+      <div class="status-line" id="status-bubble">awaiting the starting gun.</div>
+      <div class="swap-count" id="swaps-bubble">—</div>
+      <div class="swap-label">comparisons</div>
+    </div>
+
+    <div class="column" id="col-merge">
+      <div class="winner-ribbon" id="ribbon-merge">WINNER</div>
+      <div class="col-header">
+        <div class="col-byline">Contestant No. 2</div>
+        <div class="col-title">Merge Sort</div>
+        <span class="complexity-tag">O(n log n)</span>
+      </div>
+      <div class="bars-area" id="bars-merge"></div>
+      <div class="status-line" id="status-merge">awaiting the starting gun.</div>
+      <div class="swap-count" id="swaps-merge">—</div>
+      <div class="swap-label">comparisons</div>
+    </div>
+
+    <div class="column" id="col-quick">
+      <div class="winner-ribbon" id="ribbon-quick">WINNER</div>
+      <div class="col-header">
+        <div class="col-byline">Contestant No. 3</div>
+        <div class="col-title">Quick Sort</div>
+        <span class="complexity-tag">O(n log n) avg</span>
+      </div>
+      <div class="bars-area" id="bars-quick"></div>
+      <div class="status-line" id="status-quick">awaiting the starting gun.</div>
+      <div class="swap-count" id="swaps-quick">—</div>
+      <div class="swap-label">comparisons</div>
+    </div>
+
+  </div>
+
+  <!-- Results -->
+  <div class="results-box" id="resultsBox">
+    <div class="results-headline">— Final Standings —</div>
+    <div class="podium" id="podium"></div>
+  </div>
+
+  <!-- Footer -->
+  <div class="paper-footer">
+    <span class="footer-text">The Sorting Chronicle · Built by Richa Nitin Sapre</span>
+    <span class="footer-text">All comparisons are real · No algorithms were harmed</span>
+  </div>
+
+</div>
+
+<script>
+// Set date
+document.getElementById('dateStamp').textContent = new Date().toLocaleDateString('en-US', {weekday:'long',year:'numeric',month:'long',day:'numeric'}).toUpperCase();
+
+let speed = 3;
+const DELAYS = {1:300,2:180,3:80,4:30,5:8};
+let racing = false;
+
+function updateSpeed(v) {
+  speed = parseInt(v);
+  document.getElementById('speedLabel').textContent = v;
+}
+
+function getArray() {
+  return document.getElementById('arrayInput').value.split(',').map(x=>parseInt(x.trim())).filter(x=>!isNaN(x));
+}
+
+function randomize() {
+  const arr = Array.from({length:10},()=>Math.floor(Math.random()*90)+5);
+  document.getElementById('arrayInput').value = arr.join(',');
+  resetAll();
+}
+
+function resetAll() {
+  racing = false;
+  document.getElementById('raceBtn').disabled = false;
+  document.getElementById('stepCounter').textContent = 'ready to race · enter an array and press race';
+  document.getElementById('resultsBox').style.display = 'none';
+  ['bubble','merge','quick'].forEach(algo => {
+    document.getElementById('ribbon-'+algo).style.display = 'none';
+    document.getElementById('status-'+algo).textContent = 'awaiting the starting gun.';
+    document.getElementById('swaps-'+algo).textContent = '—';
+    document.getElementById('col-'+algo).style.background = '';
+    renderBars('bars-'+algo, getArray(), [], []);
+  });
+}
+
+function renderBars(id, arr, comparing, sorted) {
+  const container = document.getElementById(id);
+  if (!container) return;
+  const maxV = Math.max(...arr, 1);
+  const colMap = { comparing: '#b45309', sorted: '#166534', pivot: '#5b21b6', default: '#2c1810' };
+  container.innerHTML = arr.map((v,i) => {
+    const h = Math.round((v/maxV)*130) + 4;
+    let col = colMap.default;
+    if (sorted.includes(i)) col = colMap.sorted;
+    if (comparing.includes(i)) col = colMap.comparing;
+    return `<div class="mini-bar" style="height:${h}px;background:${col};"></div>`;
+  }).join('');
+}
+
+// Generate all steps for an algorithm
+function genBubbleSteps(arr) {
+  const steps = [], a = [...arr], n = a.length;
+  steps.push({arr:[...a],comparing:[],sorted:[],msg:'at the starting line.',comps:0});
+  let comps = 0;
+  for (let i = 0; i < n-1; i++) {
+    for (let j = 0; j < n-i-1; j++) {
+      comps++;
+      steps.push({arr:[...a],comparing:[j,j+1],sorted:[...Array(n-i).keys()].slice(n-i-1+1).map(k=>n-1-i+k+1).filter(k=>k<n),msg:`comparing [${j}] and [${j+1}]`,comps});
+      if (a[j] > a[j+1]) { [a[j],a[j+1]]=[a[j+1],a[j]]; steps.push({arr:[...a],comparing:[j,j+1],sorted:[],msg:`swapped ${a[j+1]} ↔ ${a[j]}`,comps}); }
+    }
+  }
+  const allSorted = Array.from({length:n},(_,i)=>i);
+  steps.push({arr:[...a],comparing:[],sorted:allSorted,msg:'sorted! race complete.',comps,done:true});
+  return steps;
+}
+
+function genMergeSteps(arr) {
+  const steps = [], a = [...arr], n = a.length;
+  steps.push({arr:[...a],comparing:[],sorted:[],msg:'at the starting line.',comps:0});
+  let comps = 0;
+  function ms(lo, hi) {
+    if (lo >= hi) return;
+    const mid = Math.floor((lo+hi)/2);
+    steps.push({arr:[...a],comparing:Array.from({length:hi-lo+1},(_,i)=>lo+i),sorted:[],msg:`splitting [${lo}..${hi}]`,comps});
+    ms(lo,mid); ms(mid+1,hi);
+    let L=a.slice(lo,mid+1),R=a.slice(mid+1,hi+1),i=0,j=0,k=lo;
+    while(i<L.length&&j<R.length){
+      comps++;
+      if(L[i]<=R[j])a[k++]=L[i++];else a[k++]=R[j++];
+      steps.push({arr:[...a],comparing:[k-1],sorted:[],msg:`merging: placed ${a[k-1]}`,comps});
+    }
+    while(i<L.length)a[k++]=L[i++];
+    while(j<R.length)a[k++]=R[j++];
+  }
+  ms(0,n-1);
+  steps.push({arr:[...a],comparing:[],sorted:Array.from({length:n},(_,i)=>i),msg:'sorted! race complete.',comps,done:true});
+  return steps;
+}
+
+function genQuickSteps(arr) {
+  const steps = [], a = [...arr], n = a.length;
+  steps.push({arr:[...a],comparing:[],sorted:[],msg:'at the starting line.',comps:0});
+  let comps = 0;
+  function qs(lo, hi) {
+    if (lo >= hi) return;
+    const pv = a[hi];
+    steps.push({arr:[...a],comparing:[hi],sorted:[],msg:`pivot=${pv} at [${hi}]`,comps});
+    let i = lo-1;
+    for (let j=lo; j<hi; j++) {
+      comps++;
+      if(a[j]<=pv){i++;[a[i],a[j]]=[a[j],a[i]];steps.push({arr:[...a],comparing:[i,j],sorted:[],msg:`${a[i]} ≤ pivot → swap`,comps});}
+    }
+    [a[i+1],a[hi]]=[a[hi],a[i+1]];
+    steps.push({arr:[...a],comparing:[],sorted:[i+1],msg:`pivot placed at [${i+1}]`,comps});
+    qs(lo,i); qs(i+2,hi);
+  }
+  qs(0,n-1);
+  steps.push({arr:[...a],comparing:[],sorted:Array.from({length:n},(_,i)=>i),msg:'sorted! race complete.',comps,done:true});
+  return steps;
+}
+
+async function startRace() {
+  if (racing) return;
+  racing = true;
+  document.getElementById('raceBtn').disabled = true;
+  document.getElementById('resultsBox').style.display = 'none';
+  ['bubble','merge','quick'].forEach(a=>{
+    document.getElementById('ribbon-'+a).style.display='none';
+    document.getElementById('col-'+a).style.background='';
+  });
+
+  const arr = getArray();
+  if (arr.length < 2) { racing=false; document.getElementById('raceBtn').disabled=false; return; }
+
+  const bSteps = genBubbleSteps(arr);
+  const mSteps = genMergeSteps(arr);
+  const qSteps = genQuickSteps(arr);
+
+  const maxLen = Math.max(bSteps.length, mSteps.length, qSteps.length);
+  const finishTimes = {};
+  let stepNum = 0;
+
+  document.getElementById('stepCounter').textContent = 'race in progress...';
+
+  for (let i = 0; i < maxLen; i++) {
+    if (!racing) break;
+    stepNum = i;
+
+    const bs = bSteps[Math.min(i, bSteps.length-1)];
+    const ms = mSteps[Math.min(i, mSteps.length-1)];
+    const qs = qSteps[Math.min(i, qSteps.length-1)];
+
+    renderBars('bars-bubble', bs.arr, bs.comparing, bs.sorted);
+    renderBars('bars-merge', ms.arr, ms.comparing, ms.sorted);
+    renderBars('bars-quick', qs.arr, qs.comparing, qs.sorted);
+
+    document.getElementById('status-bubble').textContent = bs.msg;
+    document.getElementById('status-merge').textContent = ms.msg;
+    document.getElementById('status-quick').textContent = qs.msg;
+
+    document.getElementById('swaps-bubble').textContent = bs.comps;
+    document.getElementById('swaps-merge').textContent = ms.comps;
+    document.getElementById('swaps-quick').textContent = qs.comps;
+
+    document.getElementById('stepCounter').textContent = `step ${i+1} of ${maxLen} · bubble: ${bs.comps} · merge: ${ms.comps} · quick: ${qs.comps} comparisons`;
+
+    if (i === bSteps.length-1 && !finishTimes.bubble) finishTimes.bubble = {step:i, comps:bs.comps};
+    if (i === mSteps.length-1 && !finishTimes.merge) finishTimes.merge = {step:i, comps:ms.comps};
+    if (i === qSteps.length-1 && !finishTimes.quick) finishTimes.quick = {step:i, comps:qs.comps};
+
+    await new Promise(r => setTimeout(r, DELAYS[speed]));
+  }
+
+  // Final state
+  renderBars('bars-bubble', bSteps[bSteps.length-1].arr, [], Array.from({length:arr.length},(_,i)=>i));
+  renderBars('bars-merge', mSteps[mSteps.length-1].arr, [], Array.from({length:arr.length},(_,i)=>i));
+  renderBars('bars-quick', qSteps[qSteps.length-1].arr, [], Array.from({length:arr.length},(_,i)=>i));
+
+  // Show results
+  const rankings = Object.entries(finishTimes).sort((a,b)=>a[1].step-b[1].step);
+  const winnerAlgo = rankings[0][0];
+  document.getElementById('ribbon-'+winnerAlgo).style.display = 'block';
+  document.getElementById('col-'+winnerAlgo).style.background = 'rgba(139,105,20,0.05)';
+
+  document.getElementById('stepCounter').textContent = `race complete · winner: ${winnerAlgo} sort with fewest comparisons`;
+
+  const names = {bubble:'Bubble Sort',merge:'Merge Sort',quick:'Quick Sort'};
+  const medals = ['1st','2nd','3rd'];
+  document.getElementById('podium').innerHTML = rankings.map(([algo,data],idx) => `
+    <div class="podium-place">
+      <div class="place-num">${medals[idx]}</div>
+      <div class="place-algo">${names[algo]}</div>
+      <div class="place-stat">${data.comps} comparisons</div>
+      <div class="place-stat">${data.step+1} steps</div>
+    </div>
+  `).join('');
+
+  document.getElementById('resultsBox').style.display = 'block';
+  document.getElementById('raceBtn').disabled = false;
+  racing = false;
+}
+
+// Init bars on load
+window.onload = () => {
+  const arr = getArray();
+  ['bubble','merge','quick'].forEach(a => renderBars('bars-'+a, arr, [], []));
+};
+</script>
+</body>
+</html>
